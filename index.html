@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Markdrop</title>
+    <style>
+      :root {
+        --bg: #080d18;
+        --panel: #111a2d;
+        --line: #263553;
+        --text: #edf4ff;
+        --muted: #98a9c7;
+        --brand: #ffce67;
+        --brand2: #7ae7ff;
+        --danger: #ff6e8a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(circle at top right, #27365f, transparent 35%), var(--bg);
+        color: var(--text);
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Arial,
+          sans-serif;
+      }
+      button,
+      select,
+      textarea,
+      input {
+        font: inherit;
+      }
+      button {
+        border: 0;
+        border-radius: 12px;
+        padding: 0.7rem 0.9rem;
+        background: linear-gradient(135deg, var(--brand), var(--brand2));
+        font-weight: 800;
+        color: #08101b;
+        cursor: pointer;
+      }
+      .secondary {
+        background: #1c2945;
+        color: var(--text);
+        border: 1px solid var(--line);
+      }
+      header {
+        padding: 16px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      h1 {
+        margin: 0;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .toolbar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 0 16px 16px;
+      }
+      select,
+      input,
+      textarea {
+        background: #0d1527;
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 0.7rem;
+      }
+      .stats {
+        padding: 8px 16px;
+        color: var(--muted);
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        height: calc(100vh - 155px);
+        padding: 0 16px 16px;
+      }
+      .pane {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 20px 60px #0006;
+      }
+      .pane h2 {
+        font-size: 0.85rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      #editor {
+        flex: 1;
+        border: 0;
+        border-radius: 0;
+        resize: none;
+        line-height: 1.55;
+      }
+      .preview {
+        flex: 1;
+        overflow: auto;
+        padding: 24px;
+      }
+      .github-light {
+        background: #fff;
+        color: #24292f;
+      }
+      .preview.dark {
+        background: #0b1020;
+        color: #ecf2ff;
+      }
+      .book {
+        background: #fbf2df;
+        color: #2c2116;
+        font-family: Georgia, serif;
+      }
+      .preview h1,
+      .preview h2 {
+        border-bottom: 1px solid #8884;
+        padding-bottom: 0.2em;
+      }
+      .preview pre {
+        background: #0002;
+        padding: 14px;
+        border-radius: 12px;
+        overflow: auto;
+      }
+      .preview code {
+        background: #0002;
+        padding: 0.15em 0.35em;
+        border-radius: 6px;
+      }
+      .preview table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 1em 0;
+      }
+      .preview th,
+      .preview td {
+        border: 1px solid #8888;
+        padding: 8px;
+      }
+      .preview blockquote {
+        border-left: 4px solid #7aa2ff;
+        margin-left: 0;
+        padding-left: 1em;
+        color: inherit;
+        opacity: 0.85;
+      }
+      dialog {
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: #10182c;
+        color: var(--text);
+        max-width: 520px;
+      }
+      dialog::backdrop {
+        background: #000a;
+      }
+      @media (max-width: 800px) {
+        .workspace {
+          grid-template-columns: 1fr;
+          height: auto;
+        }
+        .pane {
+          min-height: 420px;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+        }
+        header,
+        .toolbar,
+        .stats,
+        .pane:first-child {
+          display: none !important;
+        }
+        .workspace {
+          display: block;
+          height: auto;
+          padding: 0;
+        }
+        .pane {
+          border: 0;
+          box-shadow: none;
+        }
+        .pane h2 {
+          display: none;
+        }
+        .preview {
+          display: block;
+          overflow: visible;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Markdrop</h1>
+        <div class="muted">Private Markdown editor and converter</div>
+      </div>
+      <button id="proBtn" class="secondary">Markdrop Pro</button>
+    </header>
+    <div class="toolbar">
+      <button id="sample">Load sample</button><button id="htmlFile">Download HTML</button
+      ><button id="copyHtml" class="secondary">Copy HTML</button
+      ><button id="mdFile" class="secondary">Download .md</button
+      ><button id="printBtn" class="secondary">Print / Save as PDF</button
+      ><select id="theme">
+        <option value="github-light">GitHub light</option>
+        <option value="dark">Dark</option>
+        <option value="book">Serif book</option>
+        <option value="pro1">Pro: Magazine</option>
+        <option value="pro2">Pro: Pitch deck</option>
+      </select>
+    </div>
+    <div class="stats" id="stats"></div>
+    <main class="workspace">
+      <section class="pane">
+        <h2>Editor</h2>
+        <textarea id="editor" spellcheck="true"></textarea>
+      </section>
+      <section class="pane">
+        <h2>Preview</h2>
+        <article id="preview" class="preview github-light"></article>
+      </section>
+    </main>
+    <dialog id="proDialog">
+      <h2>Markdrop Pro</h2>
+      <p>
+        Premium themes, custom CSS, and batch conversion of whole folders for teams publishing docs,
+        changelogs, and client reports.
+      </p>
+      <button onclick="this.closest('dialog').close()">Close</button>
+    </dialog>
+    <script>
+      /* ---------- State and security helpers ---------- */
+      const KEY = "markdrop.v1";
+      const $ = (id) => document.getElementById(id);
+      function escapeHtml(s) {
+        return String(s ?? "").replace(
+          /[&<>"']/g,
+          (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m],
+        );
+      }
+      function safeUrl(u, isImg = false) {
+        try {
+          let t = String(u || "").trim();
+          let low = t.toLowerCase();
+          if (low.startsWith("javascript:")) return "#";
+          if (low.startsWith("data:") && !(isImg && low.startsWith("data:image/"))) return "#";
+          return escapeHtml(t);
+        } catch {
+          return "#";
+        }
+      }
+      /* ---------- Inline Markdown ---------- */
+      function inlineMd(s) {
+        s = s.replace(/`([^`]+)`/g, (_, a) => `<code>${a}</code>`);
+        s = s.replace(
+          /!\[([^\]]*)\]\(([^)]+)\)/g,
+          (_, a, u) => `<img alt="${escapeHtml(a)}" src="${safeUrl(u, true)}">`,
+        );
+        s = s.replace(
+          /\[([^\]]+)\]\(([^)]+)\)/g,
+          (_, a, u) => `<a href="${safeUrl(u, false)}" target="_blank" rel="noopener">${a}</a>`,
+        );
+        s = s
+          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/~~([^~]+)~~/g, "<del>$1</del>")
+          .replace(/(^|[^\*])\*([^*]+)\*/g, "$1<em>$2</em>")
+          .replace(/(^|[^_])_([^_]+)_/g, "$1<em>$2</em>");
+        return s;
+      }
+      /* ---------- Markdown parser ---------- */
+      function parseMarkdown(src) {
+        let raw = String(src ?? "").replace(/\r\n/g, "\n");
+        let lines = raw.split("\n"),
+          out = [],
+          i = 0;
+        function closeLists(stack, n = 0) {
+          while (stack.length > n) {
+            out.push(stack.pop() === "ol" ? "</ol>" : "</ul>");
+          }
+        }
+        let stack = [];
+        while (i < lines.length) {
+          let line = lines[i];
+          if (/^```/.test(line)) {
+            let code = [];
+            i++;
+            while (i < lines.length && !/^```/.test(lines[i])) {
+              code.push(lines[i++]);
+            }
+            if (i < lines.length) {
+              i++;
+            }
+            closeLists(stack);
+            out.push("<pre><code>" + escapeHtml(code.join("\n")) + "</code></pre>");
+            continue;
+          }
+          if (!line.trim()) {
+            closeLists(stack);
+            i++;
+            continue;
+          }
+          let escaped = escapeHtml(line);
+          let hr = /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line);
+          if (hr) {
+            closeLists(stack);
+            out.push("<hr>");
+            i++;
+            continue;
+          }
+          let head = line.match(/^(#{1,6})\s+(.+)$/);
+          if (head) {
+            closeLists(stack);
+            out.push(`<h${head[1].length}>${inlineMd(escapeHtml(head[2]))}</h${head[1].length}>`);
+            i++;
+            continue;
+          }
+          if (/^\s*>/.test(line)) {
+            closeLists(stack);
+            let qs = [];
+            while (i < lines.length && /^\s*>/.test(lines[i])) {
+              qs.push(lines[i++].replace(/^\s*>\s?/, ""));
+            }
+            out.push("<blockquote>" + parseMarkdown(qs.join("\n")) + "</blockquote>");
+            continue;
+          }
+          let li = line.match(/^(\s*)([-*+]|\d+\.)\s+(.+)$/);
+          if (li) {
+            let level = Math.min(1, Math.floor(li[1].length / 2)),
+              type = /\d+\./.test(li[2]) ? "ol" : "ul";
+            while (stack.length > level + 1) {
+              closeLists(stack, stack.length - 1);
+            }
+            if (stack[level] !== type) {
+              closeLists(stack, level);
+              out.push(type === "ol" ? "<ol>" : "<ul>");
+              stack[level] = type;
+            }
+            out.push("<li>" + inlineMd(escapeHtml(li[3])) + "</li>");
+            i++;
+            continue;
+          } else {
+            closeLists(stack);
+          }
+          if (
+            i + 1 < lines.length &&
+            /\|/.test(line) &&
+            /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i + 1])
+          ) {
+            let rows = [line],
+              sep = lines[i + 1];
+            i += 2;
+            while (i < lines.length && /\|/.test(lines[i]) && lines[i].trim()) {
+              rows.push(lines[i++]);
+            }
+            function cells(r) {
+              return r
+                .trim()
+                .replace(/^\||\|$/g, "")
+                .split("|")
+                .map((c) => inlineMd(escapeHtml(c.trim())));
+            }
+            let h = cells(rows[0]);
+            let body = rows
+              .slice(1)
+              .map(
+                (r) =>
+                  "<tr>" +
+                  cells(r)
+                    .map((c) => `<td>${c}</td>`)
+                    .join("") +
+                  "</tr>",
+              )
+              .join("");
+            out.push(
+              "<table><thead><tr>" +
+                h.map((c) => `<th>${c}</th>`).join("") +
+                "</tr></thead><tbody>" +
+                body +
+                "</tbody></table>",
+            );
+            continue;
+          }
+          let para = [escaped];
+          i++;
+          while (
+            i < lines.length &&
+            lines[i].trim() &&
+            !/^(#{1,6})\s+/.test(lines[i]) &&
+            !/^```/.test(lines[i]) &&
+            !/^(\s*)([-*+]|\d+\.)\s+/.test(lines[i]) &&
+            !/^\s*>/.test(lines[i])
+          ) {
+            para.push(escapeHtml(lines[i++]));
+          }
+          out.push("<p>" + inlineMd(para.join("<br>")) + "</p>");
+        }
+        closeLists(stack);
+        return out.join("\n");
+      }
+      /* ---------- Sample document ---------- */
+      const sampleText = [
+        "# Hi Markdrop",
+        "###### Tiny heading",
+        "",
+        "This has **bold**, *italic*, _emphasis_, ~~strike~~, `code`,",
+        "and [safe link](https://example.com).",
+        "",
+        "![Tiny image](data:image/png;base64,iVBORw0KGgo=)",
+        "",
+        "> Quote line",
+        "> second line",
+        "",
+        "- Item one",
+        "  - Nested item",
+        "- Item two",
+        "",
+        "1. First",
+        "2. Second",
+        "",
+        "---",
+        "",
+        "| Name | Value |",
+        "| --- | --- |",
+        "| Bold | **yes** |",
+        "| Code | `x` |",
+        "",
+        "```js",
+        'const bad = "<scr"+"ipt>nope</scr"+"ipt>";',
+        "```",
+        "",
+        'Raw HTML test: <scr"+"ipt>alert(1)</scr"+"ipt>',
+        "",
+      ].join("\n");
+
+      /* ---------- Preview and export actions ---------- */
+      function update() {
+        let md = editor.value,
+          html = parseMarkdown(md);
+        preview.className =
+          "preview " + (theme.value.startsWith("pro") ? "github-light" : theme.value);
+        preview.innerHTML = html;
+        let words = (md.trim().match(/\S+/g) || []).length;
+        let minutes = Math.max(1, Math.ceil(words / 200));
+        stats.textContent = `${words} words · ${md.length} characters · ${minutes} min read`;
+        localStorage.setItem(KEY, JSON.stringify({ md, theme: theme.value }));
+      }
+      let timer;
+      editor.oninput = () => {
+        clearTimeout(timer);
+        timer = setTimeout(update, 120);
+      };
+      theme.onchange = () => {
+        if (theme.value.startsWith("pro")) proDialog.showModal();
+        update();
+      };
+      $("sample").onclick = () => {
+        editor.value = sampleText;
+        update();
+      };
+      function dl(name, type, text) {
+        let a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type }));
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+      htmlFile.onclick = () =>
+        dl(
+          "markdrop.html",
+          "text/html",
+          [
+            '<!doctype html><meta charset="utf-8">',
+            `<style>${document.querySelector("style").textContent}</style>`,
+            `<article class="preview ${preview.className.replace("preview ", "")}">`,
+            preview.innerHTML,
+            "</article>",
+          ].join(""),
+        );
+      copyHtml.onclick = () => navigator.clipboard.writeText(preview.innerHTML);
+      mdFile.onclick = () => dl("document.md", "text/markdown", editor.value);
+      printBtn.onclick = () => window.print();
+      proBtn.onclick = () => proDialog.showModal();
+      let saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      editor.value = saved?.md || sampleText;
+      theme.value = saved?.theme || "github-light";
+      update();
+    </script>
+  </body>
+</html>
